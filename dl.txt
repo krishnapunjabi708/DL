@@ -1,0 +1,533 @@
+#assignmet 1 verion-1
+# Assignment 1-fashion_MNIST
+import tensorflow as tf
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense, Flatten
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.metrics import accuracy_score
+from sklearn.model_selection import train_test_split
+
+# -------------------------------
+# OLD: loading two separate files
+# -------------------------------
+# train_df = pd.read_csv("Fashionmist assign1/fashion-mnist_train.csv")
+# test_df  = pd.read_csv("Fashionmist assign1/fashion-mnist_test.csv")
+
+# -------------------------------
+# NEW: loading single file
+# -------------------------------
+full_df = pd.read_csv("Fashionmist assign1/fashion-mnist_full.csv")
+
+# -------------------------------
+# OLD: separating train/test from two files
+# -------------------------------
+# y_train = train_df["label"].values
+# x_train = train_df.drop("label", axis=1).values
+#
+# y_test = test_df["label"].values
+# x_test = test_df.drop("label", axis=1).values
+
+# -------------------------------
+# NEW: Split one dataset into train + test
+# -------------------------------
+y = full_df["label"].values
+X = full_df.drop("label", axis=1).values
+
+x_train, x_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, shuffle=True
+)
+
+# reshape + normalize
+x_train = x_train.reshape(-1, 28, 28).astype("float32") / 255.0
+x_test  = x_test.reshape(-1, 28, 28).astype("float32") / 255.0
+
+# model definition
+model = Sequential()
+model.add(Flatten(input_shape=(28,28)))
+model.add(Dense(128,activation='relu'))
+model.add(Dense(10,activation='softmax'))
+
+model.compile(optimizer="adam",
+              loss="sparse_categorical_crossentropy",
+              metrics=["accuracy"])
+
+history = model.fit(x_train, y_train, epochs=5, validation_split=0.2)
+
+y_pred_proba = model.predict(x_test)
+y_pred = y_pred_proba.argmax(axis=1)
+
+test_acc = accuracy_score(y_test, y_pred)
+print("Test accuracy (sklearn):", test_acc)
+
+plt.plot(history.history['loss'], label='train_loss')
+plt.plot(history.history['val_loss'], label='val_loss')
+plt.show()
+
+idx = 1
+pred = np.argmax(model.predict(x_test[idx:idx+1]), axis=1)
+print("Predicted:", pred[0], " | True:", y_test[idx])
+
+plt.imshow(x_test[idx], cmap="gray")
+plt.title(f"Predicted: {pred[0]} | True: {y_test[idx]}")
+plt.axis("off")
+plt.show()
+
+
+
+#assignmet 1 verion-2
+import tensorflow as tf
+from tensorflow import keras
+import pandas as pd
+
+df = pd.read_csv("Admission_Predict.csv")
+
+df.head()
+df.shape
+df.info()
+df.dropna(inplace=True)
+df.duplicated().sum()
+#df.drop_duplicates(inplace=True)  
+df.drop(columns=['Serial No.'],inplace=True)
+
+x = df.iloc[:,0:-1]
+y= df.iloc[:,-1]
+
+from sklearn.model_selection import train_test_split
+x_train,x_test,y_train,y_test = train_test_split(x,y,test_size=0.2,random_state=1)
+
+from sklearn.preprocessing import MinMaxScaler
+scaler = MinMaxScaler()
+x_train_scaled = scaler.fit_transform(x_train)
+x_test_scaled = scaler.transform(x_test)
+
+import tensorflow as tf
+from tensorflow import keras
+from keras import Sequential
+from keras.layers import Dense
+
+#regression  > binary-classification = activation='sigmoid'
+#multi = activation='softmax'
+model = Sequential()
+model.add(Dense(7,activation='relu',input_dim=7))
+model.add(Dense(7,activation='relu'))
+model.add(Dense(1,activation='linear'))
+
+model.summary()
+model.compile(optimizer='Adam',loss='mean_squared_error',metrics=['accuracy'])
+#binary- loss='binary_crossentropy' #multi - loss='sparse_categorical_crossentropy'
+history = model.fit(x_train_scaled,y_train,epochs=100,verbose=1,batch_size=40,validation_split=0.2)
+y_pred = model.predict(x_test_scaled)
+
+from sklearn.metrics import r2_score
+r2_score(y_test,y_pred)
+
+import matplotlib.pyplot as plt
+plt.plot(history.history['loss'],label='train_loss')
+plt.plot(history.history['val_loss'],label='val_loss')
+
+
+
+
+#assignment 2-3
+import tensorflow as tf
+from tensorflow import keras 
+from keras import Sequential
+from keras.layers import Dense,Conv2D,MaxPooling2D,Flatten,Rescaling,BatchNormalization,Dropout
+
+data_dir = "Assignmentdl2"
+
+#generators => instead of using whole dataset forms the batches of the ds
+
+train_ds = keras.utils.image_dataset_from_directory(
+    data_dir,labels='inferred',label_mode='int',batch_size=32,
+    image_size=(256, 256),validation_split=0.2,
+    subset="validation", seed=42
+)
+test_ds = keras.utils.image_dataset_from_directory(
+    data_dir,labels='inferred',label_mode='int',batch_size=32,
+    image_size=(256, 256),validation_split=0.2,
+    subset="validation", seed=42
+)
+# class_names = train_ds.class_names
+# print(class_names)
+model = Sequential()
+model.add(Rescaling(1./255,input_shape=(255,255,3)))
+
+model.add(Conv2D(32,kernel_size=(3,3),padding='valid',activation='relu'))
+#model.add(BatchNormalization())
+model.add(MaxPooling2D(pool_size=(2,2),strides = 2,padding='valid'))
+
+model.add(Conv2D(64,kernel_size=(3,3),padding='valid',activation='relu'))
+#model.add(BatchNormalization())
+model.add(MaxPooling2D(pool_size=(2,2),strides = 2,padding='valid'))
+
+model.add(Conv2D(128,kernel_size=(3,3),padding='valid',activation='relu'))
+#model.add(BatchNormalization())
+model.add(MaxPooling2D(pool_size=(2,2),strides = 2,padding='valid'))
+
+model.add(Flatten())
+
+model.add(Dense(128,activation='relu'))
+model.add(Dropout(0.1))
+model.add(Dense(64,activation='relu'))
+model.add(Dropout(0.1))
+model.add(Dense(1,activation='sigmoid')) #1 => num_classes activation=>'softmax'
+model.summary()
+
+model.compile(optimizer='adam',loss='binary_crossentropy' , metrics=['accuracy'])
+#loss='sparse_categorical_crossentropy'
+history = model.fit(train_ds,epochs=10,validation_data=test_ds)
+
+import matplotlib.pyplot as plt
+plt.plot(history.history['loss'],color='red',label='train') #accuracy
+plt.plot(history.history['val_loss'],color='blue',label='validation')
+plt.legend()
+plt.show()
+
+import cv2
+test_img = cv2.imread('modii.webp')
+test_img = cv2.cvtColor(test_img, cv2.COLOR_BGR2RGB)
+plt.imshow(test_img)
+# Resize image to 256x256
+test_img = cv2.resize(test_img, (256, 256))
+# Create batch of size 1
+test_input = test_img.reshape((1, 256, 256, 3))
+model.predict(test_input)
+
+
+# pred = model.predict(test_input)
+
+# if pred.shape[1] == 1:                      # binary
+#     print("Class:", class_names[int(pred[0][0] > 0.5)])
+#     print("Prob:", float(pred[0][0]))
+# else:                                       # multi-class
+#     idx = pred[0].argmax()
+#     print("Class:", class_names[idx])
+#     print("Probs:", pred[0])
+
+
+
+
+
+
+#assignment04
+Time Series Rain Fall Prediction
+import pandas as pd
+import numpy as np
+from sklearn.preprocessing import MinMaxScaler
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import LSTM, Dense
+
+# ---------------------------------------------------
+# 1. Load dataset
+# ---------------------------------------------------
+df = pd.read_csv("rain_forecasting assign4.csv")
+
+# Convert Date
+df["Date"] = pd.to_datetime(df["Date"])
+df = df.sort_values("Date")
+
+# ---------------------------------------------------
+# Select a SPECIFIC CITY
+# ---------------------------------------------------
+CITY = "Mumbai"     # <<< CHANGE THIS TO ANY CITY IN YOUR CSV
+
+df = df[df["Location"] == CITY].reset_index(drop=True)
+
+if len(df) < 10:
+    raise ValueError(f"Not enough data for city: {CITY}")
+
+print(f"Training model for: {CITY}")
+print("Total records:", len(df))
+
+# Encode categorical manually since we remove multi-city
+df["RainToday"] = df["RainToday"].map({"No": 0, "Yes": 1})
+df["RainTomorrow"] = df["RainTomorrow"].map({"No": 0, "Yes": 1})
+
+# ---------------------------------------------------
+# Features
+# ---------------------------------------------------
+feat_cols = [
+    "MinTemp", "MaxTemp",
+    "Humidity9am", "Humidity3pm",
+    "Pressure9am", "Pressure3pm",
+    "WindSpeed9am", "WindSpeed3pm",
+    "RainToday"
+]
+
+X = df[feat_cols].values
+y = df["RainTomorrow"].values
+
+# ---------------------------------------------------
+# Scale + Create sequences
+# ---------------------------------------------------
+scaler = MinMaxScaler()
+X_scaled = scaler.fit_transform(X)
+
+window = 5
+Xs, ys = [], []
+
+for i in range(len(X_scaled) - window):
+    Xs.append(X_scaled[i:i+window])
+    ys.append(y[i+window])
+
+Xs = np.array(Xs)
+ys = np.array(ys)
+
+train_size = int(len(Xs) * 0.8)
+X_train, X_test = Xs[:train_size], Xs[train_size:]
+y_train, y_test = ys[:train_size], ys[train_size:]
+
+# ---------------------------------------------------
+# Build model
+# ---------------------------------------------------
+model = Sequential([
+    LSTM(32, input_shape=(window, X_train.shape[2])),
+    Dense(1, activation="sigmoid")
+])
+
+model.compile(optimizer='adam',
+              loss='binary_crossentropy',
+              metrics=['accuracy'])
+
+# ---------------------------------------------------
+# Train
+# ---------------------------------------------------
+model.fit(
+    X_train, y_train,
+    epochs=20,
+    batch_size=8,
+    validation_split=0.1,
+    verbose=1
+)
+
+# ---------------------------------------------------
+# Evaluate
+# ---------------------------------------------------
+loss, acc = model.evaluate(X_test, y_test, verbose=0)
+print(f"\nTest Accuracy for {CITY}:", acc)
+
+# ---------------------------------------------------
+# Predict next day rainfall for this CITY
+# ---------------------------------------------------
+last_seq = X_scaled[-window:].reshape(1, window, X.shape[1])
+prob = model.predict(last_seq)[0, 0]
+
+print(f"\nRainTomorrow Prediction for {CITY}:",
+      "Yes" if prob > 0.5 else "No")
+print("Probability:", prob)
+
+Time Series Prediction RNN Weather 
+
+import numpy as np, pandas as pd, matplotlib.pyplot as plt
+from sklearn.preprocessing import MinMaxScaler
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import LSTM, Dense
+
+
+CSV_FILE   = "DailyDelhiClimateTrain.csv"  # any CSV path
+TARGET_COL = None      # None = first numeric col, or set name/index e.g. "meantemp" or 2
+LOOK_BACK  = 7         # past steps
+TEST_SIZE  = 0.2       # 20% test
+EPOCHS     = 5
+BATCH_SIZE = 64
+UNITS      = 32        # LSTM units
+# ---------------------------------------
+
+# 1. Load CSV
+df = pd.read_csv(CSV_FILE)
+
+# 2. Choose target numeric column
+if TARGET_COL is None:
+    num_cols = df.select_dtypes(include=[np.number]).columns
+    if len(num_cols) == 0:
+        raise ValueError("No numeric columns found in CSV.")
+    col = num_cols[0]
+elif isinstance(TARGET_COL, int):
+    col = df.columns[TARGET_COL]
+else:
+    col = TARGET_COL
+    if col not in df.columns:
+        raise ValueError(f"Column '{col}' not found in CSV.")
+
+# 3. Get data, drop NaN
+series = df[col].dropna().astype("float32").values.reshape(-1, 1)
+if len(series) <= LOOK_BACK + 1:
+    raise ValueError(f"Not enough data rows ({len(series)}) for look_back={LOOK_BACK}.")
+
+# 4. Scale
+scaler = MinMaxScaler()
+scaled = scaler.fit_transform(series)
+
+# 5. Build sequences
+X, y = [], []
+for i in range(len(scaled) - LOOK_BACK):
+    X.append(scaled[i:i+LOOK_BACK, 0])
+    y.append(scaled[i+LOOK_BACK, 0])
+X = np.array(X, dtype="float32").reshape(-1, LOOK_BACK, 1)
+y = np.array(y, dtype="float32")
+
+# 6. Train / test split (by TEST_SIZE)
+n = len(X)
+test_len = max(1, int(n * TEST_SIZE))
+train_len = n - test_len
+X_train, X_test = X[:train_len], X[train_len:]
+y_train, y_test = y[:train_len], y[train_len:]
+
+# 7. Build model
+model = Sequential([
+    LSTM(UNITS, input_shape=(LOOK_BACK, 1)),
+    Dense(1)
+])
+model.compile(optimizer="adam", loss="mse")
+history = model.fit(X_train, y_train, epochs=EPOCHS, batch_size=BATCH_SIZE, verbose=0,validation_split=0.2)
+
+# 8. Predict
+y_pred = model.predict(X_test, verbose=0)
+
+# 9. Inverse scale
+y_test_inv = scaler.inverse_transform(y_test.reshape(-1, 1))
+y_pred_inv = scaler.inverse_transform(y_pred)
+
+plt.plot(history.history['loss'],color='red',label='train') #accuracy
+plt.plot(history.history['val_loss'],color='blue',label='validation')
+plt.legend()
+plt.show()
+
+# 10. Metrics
+mae  = mean_absolute_error(y_test_inv, y_pred_inv)
+rmse = mean_squared_error(y_test_inv, y_pred_inv, squared=False)
+r2   = r2_score(y_test_inv, y_pred_inv)
+print(f"Used column: {col}")
+print(f"MAE : {mae:.3f}")
+print(f"RMSE: {rmse:.3f}")
+print(f"R²  : {r2:.3f}")
+
+# 11. Next-step prediction (last LOOK_BACK points)
+last_seq = scaled[-LOOK_BACK:].reshape(1, LOOK_BACK, 1)
+next_scaled = model.predict(last_seq, verbose=0)
+next_val = scaler.inverse_transform(next_scaled)[0, 0]
+print(f"Next value prediction for '{col}': {next_val:.3f}")
+
+# 12. Plot
+plt.plot(y_test_inv, label="Real")
+plt.plot(y_pred_inv, label="Predicted")
+plt.legend()
+plt.xlabel("Step")
+plt.ylabel(col)
+plt.title(f"{col} prediction")
+plt.show()
+
+#assignment 05
+image_path = '/text.jpeg'
+image =cv2.imread(image_path)
+
+image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+
+plt.figure(figsize=(5,5))
+plt.imshow(image_rgb)
+plt.axis("off")
+plt.title("Original Image")
+plt.show()
+
+extracted_text = pytesseract.image_to_string(image_rgb)
+print(extracted_text)
+
+data = pytesseract.image_to_data(image_rgb,output_type =Output.DICT)
+
+n_boxes = len(data['level'])
+
+for i in range(n_boxes):
+  x,y = data["left"][i],data['top'][i]
+  w,h = data["width"][i],data["height"][i]
+  cv2.rectangle(image_rgb, (x, y), (x + w, y + h), (255, 0, 0), 2)
+
+plt.figure(figsize=(10,10))
+plt.imshow(image_rgb)
+plt.axis("off")
+plt.title("Text Detection with Bounding Boxes")
+plt.show()
+
+for i in range(n_boxes):
+    print(f"Word: '{data['text'][i]}' | x={data['left'][i]}, y={data['top'][i]}, w={data['width'][i]}, h={data['height'][i]}")
+
+
+
+#assignment 06
+Sentiment analysis 
+
+import pandas as pd, numpy as np
+from sklearn.model_selection import train_test_split
+from tensorflow.keras.preprocessing.text import Tokenizer
+from tensorflow.keras.preprocessing.sequence import pad_sequences
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Embedding, GRU,LSTM, Dense
+
+CSV = "train.csv"
+MAX_WORDS = 10000
+MAXLEN = 25        # ← much smaller based on data
+BATCH = 128
+EPOCHS = 3
+
+# Load (use latin1 if default fails) and drop missing text
+try:
+    df = pd.read_csv(CSV)
+except UnicodeDecodeError:
+    df = pd.read_csv(CSV, encoding="latin1")
+df = df.dropna(subset=["text"])
+
+# Map sentiment -> integers
+label_map = {"negative":0, "neutral":1, "positive":2}
+y = df["sentiment"].map(label_map).astype(int).values
+texts = df["text"].astype(str).values
+
+# Tokenize + pad
+tok = Tokenizer(num_words=MAX_WORDS, oov_token="<OOV>")
+tok.fit_on_texts(texts)
+X = pad_sequences(tok.texts_to_sequences(texts), maxlen=MAXLEN)
+
+# Split
+x_train, x_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# Model (fast)
+model = Sequential([
+    Embedding(MAX_WORDS, 64, input_length=MAXLEN),
+    LSTM(64),
+    Dense(3, activation="softmax")
+])
+model.compile(optimizer="adam", loss="sparse_categorical_crossentropy", metrics=["accuracy"])
+
+model.fit(x_train, y_train, epochs=EPOCHS, batch_size=BATCH, validation_split=0.1, verbose=2)
+
+# Evaluate
+loss, acc = model.evaluate(x_test, y_test, verbose=0)
+print("Test accuracy:", acc)
+
+# Single prediction example (map back to label)
+sample = ["This product is absolutely wonderful!"]
+s = pad_sequences(tok.texts_to_sequences(sample), maxlen=MAXLEN)
+p = model.predict(s)[0]
+pred_class = p.argmax()
+inv_map = {v:k for k,v in label_map.items()}
+print("Pred:", inv_map[pred_class], "prob:", float(p[pred_class]))
+
+
+#assignment 07
+YOLO Code 
+
+%pip install ultralytics
+from ultralytics import YOLO
+import cv2
+import matplotlib.pyplot as plt
+model=YOLO('yolov8n.pt')
+img_path='IMG.png'
+result=model(img_path)
+result_image=result[0].plot()
+plt.figure(figsize=(8,10))
+plt.imshow(cv2.cvtColor(result_image,cv2.COLOR_BGR2RGB))
+plt.axis('off')
+plt.title('YOLO Image')
+plt.show()
